@@ -46,23 +46,25 @@ struct ArtworkBackdrop: View {
     var saturation: Double = 1.1
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: fallback, startPoint: .top, endPoint: .bottom)
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.medium)
-                    .aspectRatio(contentMode: .fill)
-                    .blur(radius: blur, opaque: true)
-                    .saturation(saturation)
-                    .brightness(brightness)
-                    .scaleEffect(1.15)
-                    .transition(.opacity)
-                    .id(ObjectIdentifier(image))
+        // Color.clear menentukan ukuran (= layar); gambar aspect-fill di overlay tidak ikut memperbesar layout.
+        Color.clear
+            .background(LinearGradient(colors: fallback, startPoint: .top, endPoint: .bottom))
+            .overlay {
+                if let image {
+                    Image(nsImage: image)
+                        .resizable()
+                        .interpolation(.medium)
+                        .aspectRatio(contentMode: .fill)
+                        .blur(radius: blur, opaque: true)
+                        .saturation(saturation)
+                        .brightness(brightness)
+                        .scaleEffect(1.15)
+                        .transition(.opacity)
+                        .id(ObjectIdentifier(image))
+                }
             }
-        }
-        .clipped()
-        .animation(.easeInOut(duration: 1.2), value: image.map { ObjectIdentifier($0) })
+            .clipped()
+            .animation(.easeInOut(duration: 1.2), value: image.map { ObjectIdentifier($0) })
     }
 }
 
@@ -110,7 +112,7 @@ struct ListeningRoomScene: View {
     @ObservedObject var render: RenderState
     let screen: CGSize
 
-    private var s: CGFloat { screen.height * 0.27 * settings.displaySize.scale }
+    private var s: CGFloat { screen.height * 0.3 * settings.displaySize.scale }
 
     var body: some View {
         let accent = Color(nsColor: center.accentColor)
@@ -162,6 +164,7 @@ struct ListeningRoomScene: View {
             RadialGradient(colors: [.clear, .black.opacity(0.55)], center: .center, startRadius: screen.height * 0.35, endRadius: screen.width * 0.75)
         }
         .frame(width: screen.width, height: screen.height)
+        .clipped()
     }
 
     private var lampCenter: UnitPoint {
@@ -377,7 +380,7 @@ struct AfterHoursScene: View {
     @ObservedObject var render: RenderState
     let screen: CGSize
 
-    private var s: CGFloat { screen.height * 0.27 * settings.displaySize.scale }
+    private var s: CGFloat { screen.height * 0.3 * settings.displaySize.scale }
 
     var body: some View {
         let accent = Color(nsColor: center.accentColor)
@@ -433,6 +436,7 @@ struct AfterHoursScene: View {
             RadialGradient(colors: [.clear, .black.opacity(0.7)], center: .center, startRadius: screen.height * 0.3, endRadius: screen.width * 0.7)
         }
         .frame(width: screen.width, height: screen.height)
+        .clipped()
     }
 
     private var windowX: CGFloat {
