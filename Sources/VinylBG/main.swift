@@ -20,6 +20,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 MainActor.assumeIsolated {
+    let args = CommandLine.arguments
+    if let i = args.firstIndex(of: "--snapshot") {
+        let dir = i + 1 < args.count ? args[i + 1] : "snapshots"
+        SnapshotRenderer.run(outputDir: dir)
+        exit(0)
+    }
+
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate

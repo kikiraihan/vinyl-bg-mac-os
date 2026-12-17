@@ -187,6 +187,16 @@ final class NowPlayingCenter: ObservableObject {
         return min(1, max(0, position(at: date) / track.duration))
     }
 
+    /// Isi state secara manual (dipakai mode `--snapshot` untuk render preview).
+    func setPreview(track: Track, state: PlaybackState, position: Double, artwork: NSImage?) {
+        activePlayer = .spotify
+        self.track = track
+        self.state = state
+        self.position = position
+        positionDate = Date()
+        setArtwork(artwork)
+    }
+
     // MARK: Lifecycle
 
     func start() {
