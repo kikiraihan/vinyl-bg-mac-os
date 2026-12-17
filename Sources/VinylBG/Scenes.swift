@@ -419,8 +419,8 @@ struct AfterHoursScene: View {
             ArtworkBackdrop(image: center.backdrop, fallback: [Color(hex: 0x0E0F22), Color(hex: 0x05050B)], blur: 100, brightness: -0.35, saturation: 1.3)
             LinearGradient(colors: [Color(hex: 0x070818, opacity: 0.75), Color(hex: 0x030308, opacity: 0.92)], startPoint: .top, endPoint: .bottom)
             CityWindow(accent: accent)
-                .frame(width: screen.width * 0.34, height: screen.height * 0.5)
-                .position(x: windowX, y: screen.height * 0.33)
+                .frame(width: screen.width * 0.34, height: screen.height * 0.44)
+                .position(x: windowX, y: screen.height * 0.28)
             // Pantulan cahaya jendela di lantai
             Ellipse()
                 .fill(accent.opacity(0.12))
@@ -455,6 +455,7 @@ struct CityWindow: View {
     var body: some View {
         ZStack {
             Canvas { ctx, size in
+                ctx.clip(to: Path(CGRect(origin: .zero, size: size)))
                 // Langit
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
                     Gradient(colors: [Color(hex: 0x0A0C26), Color(hex: 0x1D1438), accent.opacity(0.35)]),
@@ -511,6 +512,7 @@ struct CityWindow: View {
             // Pantulan kaca
             LinearGradient(colors: [.white.opacity(0.06), .clear, .white.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
+        .clipped()
         .shadow(color: accent.opacity(0.25), radius: 60)
     }
 }
