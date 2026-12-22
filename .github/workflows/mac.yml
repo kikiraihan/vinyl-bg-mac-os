@@ -1,0 +1,100 @@
+name: Mac app
+
+# Build VinylBG.app di mesin macOS GitHub (lingkungan pengembangan agen tidak punya Mac).
+# Rilis otomatis: naikkan CFBundleShortVersionString di Resources/Info.plist (sama dengan VERSION),
+# lalu merge ke main → tag v<versi> + GitHub Release berisi VinylBG.zip.
+on:
+  push:
+    paths:
+      - "Sources/**"
+      - "Resources/**"
+      - "scripts/**"
+      - "Package.swift"
+      - "VERSION"
+      - ".github/workflows/mac.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baca versi
+        id: ver
+        run: |
+          V=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
+          test "$V" = "$(cat VERSION)" || { echo "::error::Info.plist ($V) ≠ VERSION ($(cat VERSION))"; exit 1; }
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Build VinylBG.app (universal)
+        run: ARCH=universal ./scripts/build-app.sh
+
+      - name: Cek bundle
+        run: |
+          codesign --verify --deep --strict build/VinylBG.app
+          codesign -d -r- build/VinylBG.app 2>&1 | grep -q 'designated => identifier "com.kikiraihan.vinylbg"'
+          ARCHS=$(lipo -archs build/VinylBG.app/Contents/MacOS/VinylBG)
+          echo "archs: $ARCHS"
+          [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "::error::binary bukan universal"; exit 1; }
+          plutil -lint build/VinylBG.app/Contents/Info.plist
+
+      - name: Zip
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/VinylBG.app dist/VinylBG.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VinylBG
+          path: dist/VinylBG.zip
+
+      # Preview tiap scene (data contoh) → artifact `snapshots`, juga dicetak base64 di log.
+      - name: Render scene snapshots
+        run: |
+          build/VinylBG.app/Contents/MacOS/VinylBG --snapshot snapshots
+          for f in snapshots/*.png; do
+            sips -s format jpeg -s formatOptions 70 -Z 960 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "SNAPSHOT_BEGIN $(basename "$f")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "SNAPSHOT_END"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: snapshots/*.png
+
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      exists: ${{ steps.ver.outputs.exists }}
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VinylBG
+          path: dist
+      - name: Rilis otomatis (push ke main, versi belum dirilis)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: VinylBG ${{ needs.build.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: dist/VinylBG.zip

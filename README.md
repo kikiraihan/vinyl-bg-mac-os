@@ -51,7 +51,24 @@ swift run
 
 > Catatan: Launch at Login hanya berfungsi jika aplikasi dijalankan sebagai bundle `.app` (mis. sudah dipindah ke `/Applications`).
 
-GitHub Actions (`.github/workflows/build.yml`) juga membangun `VinylBG.app` di macOS dan mengunggahnya sebagai artifact `VinylBG.zip`.
+Build universal (arm64 + x86_64), seperti di CI:
+
+```bash
+ARCH=universal ./scripts/build-app.sh
+```
+
+## CI & Rilis
+
+Workflow `.github/workflows/mac.yml` berjalan di `macos-latest` untuk setiap push dan pull request:
+
+1. Memastikan versi di `VERSION` sama dengan `CFBundleShortVersionString` di `Resources/Info.plist`.
+2. Membangun `VinylBG.app` universal, lalu memeriksa tanda tangan, arsitektur, dan `Info.plist`.
+3. Mengunggah `VinylBG.zip` dan preview scene (`snapshots`) sebagai artifact.
+4. **Rilis otomatis:** saat push ke `main` dengan versi yang belum punya tag, CI membuat tag `v<versi>` dan GitHub Release berisi `VinylBG.zip`.
+
+Cara merilis versi baru: naikkan versi di `VERSION` **dan** `Resources/Info.plist` (keduanya harus sama), lalu merge ke `main`.
+
+> Aplikasi hanya di-sign ad-hoc (belum dinotarisasi). Setelah mengunduh dari Release, buka lewat klik kanan → **Open** saat pertama kali, atau jalankan `xattr -dr com.apple.quarantine VinylBG.app`.
 
 ## Cara kerja
 

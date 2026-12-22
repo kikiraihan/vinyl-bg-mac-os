@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Build VinylBG.app (release) ke folder build/.
+# ARCH=universal ./scripts/build-app.sh → binary universal (arm64 + x86_64), dipakai CI rilis.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -7,9 +8,16 @@ APP_NAME="VinylBG"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
 
-echo "▸ Compiling (release)..."
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/$APP_NAME"
+ARCH="${ARCH:-native}"
+if [ "$ARCH" = "universal" ]; then
+  ARCH_FLAGS=(--arch arm64 --arch x86_64)
+else
+  ARCH_FLAGS=()
+fi
+
+echo "▸ Compiling (release, $ARCH)..."
+swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
+BIN="$(swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)/$APP_NAME"
 
 echo "▸ Assembling ${APP}..."
 rm -rf "$APP"
