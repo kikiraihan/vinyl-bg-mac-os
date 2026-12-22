@@ -1,0 +1,35 @@
+name: Build macOS app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: swift --version
+      - name: Build app bundle
+        run: ./scripts/build-app.sh
+      - name: Zip
+        run: cd build && ditto -c -k --keepParent VinylBG.app VinylBG.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VinylBG
+          path: build/VinylBG.zip
+      - name: Render scene snapshots
+        run: |
+          build/VinylBG.app/Contents/MacOS/VinylBG --snapshot snapshots
+          for f in snapshots/*.png; do
+            sips -s format jpeg -s formatOptions 70 -Z 960 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "SNAPSHOT_BEGIN $(basename "$f")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "SNAPSHOT_END"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: snapshots/*.png
