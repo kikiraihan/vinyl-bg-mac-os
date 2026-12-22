@@ -45,7 +45,8 @@ jobs:
       - name: Cek bundle
         run: |
           codesign --verify --deep --strict build/VinylBG.app
-          codesign -d -r- build/VinylBG.app 2>&1 | grep -q 'designated => identifier "com.kikiraihan.vinylbg"'
+          # Tanda tangan ad-hoc: requirement-nya berupa cdhash, jadi yang dicek adalah Identifier-nya.
+          codesign -dv build/VinylBG.app 2>&1 | grep -q '^Identifier=com.kikiraihan.vinylbg$'
           ARCHS=$(lipo -archs build/VinylBG.app/Contents/MacOS/VinylBG)
           echo "archs: $ARCHS"
           [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "::error::binary bukan universal"; exit 1; }
